@@ -522,11 +522,17 @@
               </div>
 
               <!-- Right Page Footer -->
-              <div class="pt-4 mt-4 border-t flex items-center justify-between text-[11px]" style="border-color: var(--page-border); color: var(--ink-soft);">
-                <button id="editCurrentCardBtn" type="button" class="inline-flex items-center gap-1 font-medium hover:underline" style="color: var(--accent);">
-                  <i data-lucide="pencil" class="w-3 h-3"></i>
-                  <span>Edit in Studio</span>
-                </button>
+              <div class="pt-4 mt-4 border-t flex flex-wrap items-center justify-between gap-2 text-[11px]" style="border-color: var(--page-border); color: var(--ink-soft);">
+                <div class="flex items-center gap-3 flex-wrap">
+                  <button id="editCurrentCardBtn" type="button" class="inline-flex items-center gap-1 font-medium hover:underline" style="color: var(--accent);">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                    <span>Edit in Studio</span>
+                  </button>
+                  <label id="moveCardTopicWrap" class="inline-flex items-center gap-1.5 font-medium">
+                    <span>Move to:</span>
+                    <select id="moveCardTopicSelect" class="px-2 py-0.5 rounded-lg border text-[11px] font-semibold cursor-pointer" style="background-color: var(--page-bg-alt); border-color: var(--page-border); color: var(--ink);"></select>
+                  </label>
+                </div>
                 <span id="rightPageNumber">Page 2</span>
               </div>
             </div>
@@ -1097,11 +1103,68 @@
     </div>
   </div>
 
+  <!-- Add Book Topic / Label Modal -->
+  <div id="addTopicModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border p-5 space-y-4 shadow-2xl" style="background-color: var(--panel-bg); border-color: var(--page-border);">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-book text-lg font-bold">New Book Topic</h3>
+          <p class="text-xs" style="color: var(--ink-soft);">Create a new label/tab on your Book front page.</p>
+        </div>
+        <button id="closeAddTopicBtn" type="button" class="p-1.5 rounded-lg hover:opacity-70" style="color: var(--ink-muted);">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1" style="color: var(--ink-soft);">Topic Name *</label>
+          <input id="newTopicNameInput" type="text" class="studio-input" placeholder="e.g. Graphs, Backtracking, Heap" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--ink-soft);">Label Color</label>
+          <div id="newTopicColorPicker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelAddTopicBtn" type="button" class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition hover:opacity-80" style="border-color: var(--page-border);">Cancel</button>
+        <button id="saveNewTopicBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white shadow-sm transition hover:brightness-110" style="background-color: var(--accent);">Create Topic</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Book Topic Modal -->
+  <div id="deleteTopicModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border p-5 space-y-4 shadow-2xl" style="background-color: var(--panel-bg); border-color: var(--page-border);">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-book text-lg font-bold">Delete Topic Label</h3>
+          <p id="deleteTopicSummary" class="text-xs mt-0.5" style="color: var(--ink-soft);">Remove this topic tab from your Book.</p>
+        </div>
+        <button id="closeDeleteTopicBtn" type="button" class="p-1.5 rounded-lg hover:opacity-70" style="color: var(--ink-muted);">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="deleteTopicMoveWrap" class="hidden space-y-1.5">
+        <label class="block text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ink-soft);">Move existing cards to</label>
+        <select id="deleteTopicTargetSelect" class="studio-input"></select>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelDeleteTopicBtn" type="button" class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition hover:opacity-80" style="border-color: var(--page-border);">Cancel</button>
+        <button id="confirmDeleteTopicBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 shadow-sm transition hover:bg-rose-700">Delete Label</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg opacity-0 pointer-events-none transition-all duration-200" style="background-color: #1C1917;"></div>
 
   <script>
-    const CHAPTERS = [
+    const TOPIC_COLORS = [
+      '#C2410C', '#0F766E', '#B45309', '#4338CA', '#7E22CE',
+      '#BE185D', '#1D4ED8', '#047857', '#B91C1C', '#0369A1', '#4D7C0F'
+    ];
+
+    const DEFAULT_CHAPTERS = [
       { id: 'arrays', name: 'Arrays & Hashing', short: 'Arrays', color: '#C2410C' },
       { id: 'pointers', name: 'Pointers & Window', short: 'Pointers', color: '#0F766E' },
       { id: 'linked-list', name: 'Linked List', short: 'Linked List', color: '#B45309' },
@@ -1373,6 +1436,7 @@
     const LEGACY_STORAGE_KEY = 'dsa_codex_state_v2';
 
     let state = {
+      chapters: JSON.parse(JSON.stringify(DEFAULT_CHAPTERS)),
       cards: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
       mode: 'read', // 'read' | 'study' | 'studio'
       spreadView: 'compact', // 'compact' | 'concept' | 'code'
@@ -1410,6 +1474,7 @@
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.chapters) && parsed.chapters.length > 0) state.chapters = parsed.chapters;
           if (Array.isArray(parsed.cards) && parsed.cards.length > 0) state.cards = parsed.cards;
           if (parsed.theme === 'dark' || parsed.theme === 'light') state.theme = parsed.theme;
           if (parsed.progress && typeof parsed.progress === 'object') state.progress = parsed.progress;
@@ -1422,6 +1487,7 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          chapters: state.chapters,
           cards: state.cards,
           theme: state.theme,
           progress: state.progress,
@@ -1444,20 +1510,72 @@
       }, 2400);
     }
 
-    function normalizeChapterId(rawId) {
-      if (!rawId) return CHAPTERS[0].id;
-      const lower = String(rawId).toLowerCase();
-      const direct = CHAPTERS.find(c => c.id === lower);
+    function slugifyChapterId(name) {
+      return String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'topic';
+    }
+
+    function titleCaseTopic(str) {
+      return String(str || '')
+        .trim()
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    function addChapterLabel(name, color) {
+      const cleanName = String(name || '').trim();
+      if (!cleanName) return state.chapters[0].id;
+      const slug = slugifyChapterId(cleanName);
+      const existing = state.chapters.find(c => c.id === slug || c.name.toLowerCase() === cleanName.toLowerCase() || c.short.toLowerCase() === cleanName.toLowerCase());
+      if (existing) return existing.id;
+      const chosenColor = color || TOPIC_COLORS[state.chapters.length % TOPIC_COLORS.length];
+      const shortLabel = cleanName.length > 14 ? cleanName.slice(0, 12).trim() + '…' : cleanName;
+      state.chapters.push({ id: slug, name: cleanName, short: shortLabel, color: chosenColor });
+      saveState();
+      return slug;
+    }
+
+    function normalizeChapterId(rawId, autoCreate = false) {
+      if (!state.chapters || state.chapters.length === 0) {
+        state.chapters = JSON.parse(JSON.stringify(DEFAULT_CHAPTERS));
+      }
+      if (!rawId) return state.chapters[0].id;
+      const rawStr = String(rawId).trim();
+      const lower = rawStr.toLowerCase();
+      const slug = slugifyChapterId(rawStr);
+      const direct = state.chapters.find(c => c.id === lower || c.id === slug || c.name.toLowerCase() === lower || c.short.toLowerCase() === lower);
       if (direct) return direct.id;
-      if (lower.includes('link')) return 'linked-list';
-      if (lower.includes('tree') || lower.includes('bst') || lower.includes('graph')) return 'trees';
-      if (lower.includes('point') || lower.includes('window') || lower.includes('string')) return 'pointers';
-      if (lower.includes('dp') || lower.includes('dynamic') || lower.includes('greedy')) return 'dp';
-      return 'arrays';
+      if (lower.includes('link')) {
+        const hit = state.chapters.find(c => c.id === 'linked-list' || c.name.toLowerCase().includes('link'));
+        if (hit) return hit.id;
+      }
+      if (lower.includes('tree') || lower.includes('bst')) {
+        const hit = state.chapters.find(c => c.id === 'trees' || c.name.toLowerCase().includes('tree'));
+        if (hit) return hit.id;
+      }
+      if (lower.includes('point') || lower.includes('window')) {
+        const hit = state.chapters.find(c => c.id === 'pointers' || c.name.toLowerCase().includes('point'));
+        if (hit) return hit.id;
+      }
+      if (lower.includes('dp') || lower.includes('dynamic')) {
+        const hit = state.chapters.find(c => c.id === 'dp' || c.name.toLowerCase().includes('dp') || c.name.toLowerCase().includes('dynamic'));
+        if (hit) return hit.id;
+      }
+      if (lower.includes('array') || lower.includes('hash')) {
+        const hit = state.chapters.find(c => c.id === 'arrays' || c.name.toLowerCase().includes('array'));
+        if (hit) return hit.id;
+      }
+      if (autoCreate && rawStr) {
+        return addChapterLabel(titleCaseTopic(rawStr));
+      }
+      return state.chapters[0].id;
     }
 
     function getChapter(id) {
-      return CHAPTERS.find(c => c.id === id) || CHAPTERS[0];
+      return state.chapters.find(c => c.id === id) || state.chapters[0];
     }
 
     function getFilteredCards() {
@@ -1494,30 +1612,57 @@
         .replace(/"/g, '&quot;');
     }
 
+    const JAVA_KEYWORDS = new Set([
+      'public','private','protected','class','interface','static','final','void',
+      'int','long','double','float','boolean','char','byte','return','new','if',
+      'else','elif','for','while','do','switch','case','break','continue','this',
+      'super','null','true','false','def','in','and','or','not','None','True',
+      'False','const','let','var'
+    ]);
+    const JAVA_TYPES = new Set([
+      'Map','HashMap','TreeMap','Set','HashSet','List','ArrayList','LinkedList',
+      'Deque','ArrayDeque','Queue','PriorityQueue','String','StringBuilder',
+      'Integer','Long','Character','Math','Arrays','Collections','TreeNode',
+      'ListNode','Node'
+    ]);
+    const JAVA_FNS = new Set([
+      'containsKey','getOrDefault','put','get','remove','add','offer','poll',
+      'peek','push','pop','isEmpty','size','length','charAt','max','min','abs',
+      'compare','sort','enumerate','len','range'
+    ]);
+
     function highlightSyntaxLine(line) {
-      let escaped = escapeHtml(line);
-      // Java // or Python # comments
-      let commentPart = '';
-      const slashIdx = escaped.indexOf('//');
-      const hashIdx = escaped.indexOf('#');
-      const cIdx = (slashIdx !== -1 && (hashIdx === -1 || slashIdx < hashIdx)) ? slashIdx : hashIdx;
-      if (cIdx !== -1) {
-        commentPart = `<span class="tok-cmt">${escaped.slice(cIdx)}</span>`;
-        escaped = escaped.slice(0, cIdx);
+      const src = String(line ?? '');
+      if (!src) return '&nbsp;';
+      const tokenRe = /\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[A-Za-z_]\w*|\b\d+\b|\b[A-Za-z_]\w*\b/g;
+      let out = '';
+      let last = 0;
+      let m;
+      while ((m = tokenRe.exec(src)) !== null) {
+        if (m.index > last) out += escapeHtml(src.slice(last, m.index));
+        const tok = m[0];
+        const esc = escapeHtml(tok);
+        if (tok.startsWith('//') || tok.startsWith('#')) {
+          out += `<span class="tok-cmt">${esc}</span>`;
+        } else if (tok.startsWith('"') || tok.startsWith("'")) {
+          out += `<span class="tok-str">${esc}</span>`;
+        } else if (tok.startsWith('@')) {
+          out += `<span class="tok-ann">${esc}</span>`;
+        } else if (/^\d+$/.test(tok)) {
+          out += `<span class="tok-num">${esc}</span>`;
+        } else if (JAVA_KEYWORDS.has(tok)) {
+          out += `<span class="tok-kw">${esc}</span>`;
+        } else if (JAVA_TYPES.has(tok)) {
+          out += `<span class="tok-type">${esc}</span>`;
+        } else if (JAVA_FNS.has(tok)) {
+          out += `<span class="tok-fn">${esc}</span>`;
+        } else {
+          out += esc;
+        }
+        last = tokenRe.lastIndex;
       }
-      // Strings
-      escaped = escaped.replace(/(&quot;.*?&quot;|'.*?')/g, '<span class="tok-str">$1</span>');
-      // Annotations (@Override)
-      escaped = escaped.replace(/(@[A-Za-z_]\w*)/g, '<span class="tok-ann">$1</span>');
-      // Keywords (Java + Python/JS fallback)
-      escaped = escaped.replace(/\b(public|private|protected|class|interface|static|final|void|int|long|double|float|boolean|char|byte|return|new|if|else|elif|for|while|do|switch|case|break|continue|this|super|null|true|false|def|in|and|or|not|None|True|False|const|let|var)\b/g, '<span class="tok-kw">$1</span>');
-      // Java Standard Types & DSA Structures
-      escaped = escaped.replace(/\b(Map|HashMap|TreeMap|Set|HashSet|List|ArrayList|LinkedList|Deque|ArrayDeque|Queue|PriorityQueue|String|StringBuilder|Integer|Long|Character|Math|Arrays|Collections|TreeNode|ListNode|Node)\b/g, '<span class="tok-type">$1</span>');
-      // Common methods
-      escaped = escaped.replace(/\b(containsKey|getOrDefault|put|get|remove|add|offer|poll|peek|push|pop|isEmpty|size|length|charAt|max|min|abs|compare|sort|enumerate|len|range)\b/g, '<span class="tok-fn">$1</span>');
-      // Numbers
-      escaped = escaped.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-      return escaped + commentPart || '&nbsp;';
+      if (last < src.length) out += escapeHtml(src.slice(last));
+      return out || '&nbsp;';
     }
 
     function renderDiagramHTML(card, isExpanded) {
@@ -1726,33 +1871,49 @@
     function renderChapterTabs() {
       const desktop = document.getElementById('desktopChapterTabs');
       const mobile = document.getElementById('mobileChapterTabs');
+      const canDelete = state.chapters.length > 1;
 
-      desktop.innerHTML = CHAPTERS.map((ch, idx) => {
+      desktop.innerHTML = state.chapters.map((ch, idx) => {
         const count = state.cards.filter(c => normalizeChapterId(c.chapterId) === ch.id).length;
         const active = ch.id === state.activeChapter;
         return `
-          <button type="button" data-chapter="${ch.id}"
-            class="chapter-tab-btn text-left px-3.5 py-2.5 rounded-r-xl text-white font-semibold text-xs flex items-center justify-between gap-2 ${active ? 'active opacity-100' : 'opacity-75 hover:opacity-95'}"
-            style="background-color: ${ch.color};">
-            <span class="truncate">${idx + 1}. ${ch.short}</span>
-            <span class="px-1.5 py-0.5 rounded-md bg-black/20 text-[10px] tabular-nums">${count}</span>
-          </button>`;
-      }).join('');
+          <div class="group relative flex items-center">
+            <button type="button" data-chapter="${escapeHtml(ch.id)}"
+              class="chapter-tab-btn w-full text-left pl-3 pr-2 py-2.5 rounded-r-xl text-white font-semibold text-xs flex items-center justify-between gap-1.5 ${active ? 'active opacity-100' : 'opacity-75 hover:opacity-95'}"
+              style="background-color: ${ch.color};">
+              <span class="truncate">${idx + 1}. ${escapeHtml(ch.short)}</span>
+              <span class="flex items-center gap-1 shrink-0">
+                <span class="px-1.5 py-0.5 rounded-md bg-black/20 text-[10px] tabular-nums">${count}</span>
+                ${canDelete ? `<span data-deltopic="${escapeHtml(ch.id)}" title="Delete topic label" class="hidden group-hover:inline-flex items-center justify-center w-4 h-4 rounded bg-black/25 hover:bg-black/45 text-[10px] leading-none">×</span>` : ''}
+              </span>
+            </button>
+          </div>`;
+      }).join('') + `
+        <button type="button" data-addtopic="1" class="mt-1 px-3 py-2 rounded-r-xl border border-dashed text-xs font-semibold flex items-center justify-center gap-1 transition hover:opacity-85"
+          style="background-color: var(--page-bg-alt); border-color: var(--page-border); color: var(--accent);">
+          <span>+ New Topic</span>
+        </button>`;
 
-      mobile.innerHTML = CHAPTERS.map((ch, idx) => {
+      mobile.innerHTML = state.chapters.map((ch, idx) => {
         const count = state.cards.filter(c => normalizeChapterId(c.chapterId) === ch.id).length;
         const active = ch.id === state.activeChapter;
         return `
-          <button type="button" data-chapter="${ch.id}"
+          <button type="button" data-chapter="${escapeHtml(ch.id)}"
             class="chapter-tab-btn shrink-0 px-3 py-1.5 rounded-xl text-white font-semibold text-xs flex items-center gap-1.5 ${active ? 'active ring-2 ring-offset-1 ring-amber-400' : 'opacity-75'}"
             style="background-color: ${ch.color};">
-            <span>${idx + 1}. ${ch.short}</span>
+            <span>${idx + 1}. ${escapeHtml(ch.short)}</span>
             <span class="px-1.5 py-0.5 rounded bg-black/20 text-[10px]">${count}</span>
+            ${canDelete ? `<span data-deltopic="${escapeHtml(ch.id)}" title="Delete topic label" class="ml-0.5 px-1 rounded bg-black/25 text-[10px]">×</span>` : ''}
           </button>`;
-      }).join('');
+      }).join('') + `
+        <button type="button" data-addtopic="1" class="shrink-0 px-3 py-1.5 rounded-xl border border-dashed text-xs font-semibold flex items-center gap-1"
+          style="background-color: var(--page-bg-alt); border-color: var(--page-border); color: var(--accent);">
+          <span>+ Topic</span>
+        </button>`;
 
       document.querySelectorAll('[data-chapter]').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          if (e.target.closest('[data-deltopic]')) return;
           state.activeChapter = btn.dataset.chapter;
           state.activeCardIndex = 0;
           state.studyStage = 0;
@@ -1760,6 +1921,17 @@
           state.activeHighlightLines = new Set();
           renderBook('next');
         });
+      });
+
+      document.querySelectorAll('[data-deltopic]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDeleteTopicModal(el.dataset.deltopic);
+        });
+      });
+
+      document.querySelectorAll('[data-addtopic]').forEach(el => {
+        el.addEventListener('click', () => openAddTopicModal());
       });
     }
 
@@ -1842,11 +2014,17 @@
         document.getElementById('prevCardBtn').disabled = true;
         document.getElementById('nextCardBtn').disabled = true;
         document.getElementById('pageDots').innerHTML = '';
+        document.getElementById('moveCardTopicWrap').classList.add('hidden');
         return;
       }
 
       const card = filtered[state.activeCardIndex];
-      const chIdx = CHAPTERS.findIndex(c => c.id === ch.id) + 1;
+      const moveWrap = document.getElementById('moveCardTopicWrap');
+      const moveSel = document.getElementById('moveCardTopicSelect');
+      moveWrap.classList.remove('hidden');
+      moveSel.innerHTML = state.chapters.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+      moveSel.value = normalizeChapterId(card.chapterId);
+      const chIdx = state.chapters.findIndex(c => c.id === ch.id) + 1;
       const lineCount = String(card.code || '').split('\n').length;
       const isLongCard = lineCount > 18;
 
@@ -2082,18 +2260,20 @@
       };
     }
 
-    function openStudio(cardToEdit) {
+    function openStudio(cardToEdit, treatAsNew = false) {
       state.mode = 'studio';
       renderModeNav();
 
       const chSelect = document.getElementById('fChapter');
-      chSelect.innerHTML = CHAPTERS.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      chSelect.innerHTML = state.chapters.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
 
       if (cardToEdit) {
-        state.editingCardId = cardToEdit.id || null;
+        state.editingCardId = treatAsNew ? null : (cardToEdit.id || null);
         state.studioDraft = JSON.parse(JSON.stringify(cardToEdit));
+        if (!state.studioDraft.id) state.studioDraft.id = 'card-' + Date.now();
         state.studioDraft.chapterId = normalizeChapterId(state.studioDraft.chapterId);
-        if (!state.studioDraft.diagramData) state.studioDraft.diagramData = {};
+        if (!state.studioDraft.diagramData || typeof state.studioDraft.diagramData !== 'object') state.studioDraft.diagramData = {};
+        if (!Array.isArray(state.studioDraft.workflow)) state.studioDraft.workflow = [];
         if (!state.studioDraft.bruteForce) state.studioDraft.bruteForce = { time: '', space: '', note: '', code: '' };
         if (!Array.isArray(state.studioDraft.extraApproaches)) state.studioDraft.extraApproaches = [];
         document.getElementById('studioHeading').textContent = state.editingCardId ? 'Edit Card' : 'Review Pasted Card';
@@ -2348,36 +2528,125 @@
     }
 
     /* ================= QUICK PASTE JSON PARSER ================= */
-    function parseQuickPasteInput(rawText) {
+    function parseQuickPasteInput(rawText, autoCreate = false) {
       let cleaned = String(rawText || '').trim();
-      cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fenceMatch) cleaned = fenceMatch[1].trim();
       if (!cleaned) return { ok: false, msg: 'Waiting for JSON...' };
       try {
         const parsed = JSON.parse(cleaned);
         const items = Array.isArray(parsed) ? parsed : [parsed];
-        if (!items.length || !items[0] || typeof items[0] !== 'object' || !items[0].title) {
-          return { ok: false, msg: 'JSON must be a card object (with "title") or an array of cards.' };
+        if (!items.length) {
+          return { ok: false, msg: 'JSON array is empty — paste at least one card object.' };
         }
-        const normalized = items.map((c, idx) => ({
-          ...createEmptyDraft(),
-          ...c,
-          id: c.id || `card-${Date.now()}-${idx}`,
-          chapterId: normalizeChapterId(c.chapterId),
-          language: c.language || 'Java',
-          extraApproaches: Array.isArray(c.extraApproaches) ? c.extraApproaches : (Array.isArray(c.approaches) ? c.approaches : []),
-          diagramData: { ...(c.diagramData || {}) }
-        }));
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (!it || typeof it !== 'object' || Array.isArray(it) || !String(it.title || '').trim()) {
+            return { ok: false, msg: `Card #${i + 1} is invalid — each item must be an object with a non-empty "title".` };
+          }
+        }
+        const cleanLines = (s) => String(s || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const parsePosInt = (v) => {
+          if (v === null || v === undefined || String(v).trim() === '') return null;
+          const n = parseInt(String(v).trim(), 10);
+          return (!isNaN(n) && n > 0 && String(n) === String(v).trim()) ? n : null;
+        };
+        const validImportance = new Set(['red', 'orange', 'yellow', 'green']);
+        const validDiagTypes = new Set(['array', 'linkedlist', 'matrix', 'flow', 'image']);
+        const validMastery = new Set(['new', 'again', 'good', 'easy']);
+        const pendingTopics = new Set();
+
+        const normalized = items.map((c, idx) => {
+          const base = createEmptyDraft();
+          const rawChapter = String(c.chapterId || '').trim();
+          let chapterId = normalizeChapterId(rawChapter, autoCreate);
+          if (!autoCreate && rawChapter) {
+            const lower = rawChapter.toLowerCase();
+            const slug = slugifyChapterId(rawChapter);
+            const exists = state.chapters.some(ch => ch.id === lower || ch.id === slug || ch.name.toLowerCase() === lower || ch.short.toLowerCase() === lower)
+              || lower.includes('link') || lower.includes('tree') || lower.includes('bst')
+              || lower.includes('point') || lower.includes('window') || lower.includes('dp')
+              || lower.includes('dynamic') || lower.includes('array') || lower.includes('hash');
+            if (!exists) pendingTopics.add(titleCaseTopic(rawChapter));
+          }
+          const rawDiag = (c.diagramData && typeof c.diagramData === 'object' && !Array.isArray(c.diagramData)) ? c.diagramData : {};
+          const rawApproaches = Array.isArray(c.extraApproaches) ? c.extraApproaches : (Array.isArray(c.approaches) ? c.approaches : []);
+          const rawWorkflow = Array.isArray(c.workflow) ? c.workflow : [];
+          const bf = (c.bruteForce && typeof c.bruteForce === 'object' && !Array.isArray(c.bruteForce))
+            ? {
+                time: String(c.bruteForce.time || ''),
+                space: String(c.bruteForce.space || ''),
+                note: String(c.bruteForce.note || ''),
+                code: cleanLines(c.bruteForce.code)
+              }
+            : null;
+          const imp = String(c.importance || 'red').toLowerCase().trim();
+          const diagType = String(c.diagramType || 'array').toLowerCase().trim();
+          const mast = String(c.mastery || 'new').toLowerCase().trim();
+          const rawLc = c.leetcodeId;
+          const lcParsed = parsePosInt(rawLc);
+          const lcFinal = lcParsed !== null ? lcParsed : (rawLc !== null && rawLc !== undefined && String(rawLc).trim() !== '' ? String(rawLc).trim() : null);
+
+          return {
+            ...base,
+            schemaVersion: 2,
+            id: (c.id && String(c.id).trim()) ? String(c.id).trim() : `card-${Date.now()}-${idx}`,
+            roadmapNumber: parsePosInt(c.roadmapNumber),
+            leetcodeId: lcFinal,
+            chapterId,
+            title: String(c.title).trim(),
+            difficulty: String(c.difficulty || 'Medium').trim() || 'Medium',
+            importance: validImportance.has(imp) ? imp : 'red',
+            pattern: String(c.pattern || ''),
+            problem: String(c.problem || ''),
+            example: String(c.example || ''),
+            trigger: String(c.trigger || ''),
+            edgeCases: String(c.edgeCases || ''),
+            commonMistakes: String(c.commonMistakes || ''),
+            diagramType: validDiagTypes.has(diagType) ? diagType : 'array',
+            diagramData: {
+              ...base.diagramData,
+              ...rawDiag,
+              values: Array.isArray(rawDiag.values) ? rawDiag.values.map(String) : base.diagramData.values,
+              pointers: Array.isArray(rawDiag.pointers) ? rawDiag.pointers : base.diagramData.pointers,
+              rows: Array.isArray(rawDiag.rows) ? rawDiag.rows : base.diagramData.rows,
+              nodes: Array.isArray(rawDiag.nodes) ? rawDiag.nodes.map(String) : base.diagramData.nodes,
+              src: typeof rawDiag.src === 'string' ? rawDiag.src : '',
+              blend: rawDiag.blend !== false
+            },
+            workflow: rawWorkflow.filter(s => s && typeof s === 'object').map(s => ({
+              title: String(s.title || ''),
+              desc: String(s.desc || ''),
+              lines: String(s.lines || '')
+            })),
+            language: String(c.language || 'Java').trim() || 'Java',
+            bruteForce: bf,
+            extraApproaches: rawApproaches.filter(a => a && typeof a === 'object').map((a, aIdx) => ({
+              name: String(a.name || `Approach ${aIdx + 2}`),
+              time: String(a.time || ''),
+              space: String(a.space || ''),
+              note: String(a.note || ''),
+              code: cleanLines(a.code)
+            })),
+            timeComplexity: String(c.timeComplexity || 'O(n)'),
+            spaceComplexity: String(c.spaceComplexity || 'O(1)'),
+            code: cleanLines(c.code),
+            bookmarked: Boolean(c.bookmarked),
+            mastery: validMastery.has(mast) ? mast : 'new'
+          };
+        });
         if (state.quickPasteAttachedImg && normalized.length === 1) {
           normalized[0].diagramType = 'image';
           normalized[0].diagramData.src = state.quickPasteAttachedImg;
           normalized[0].diagramData.blend = true;
         }
+        const topicNote = pendingTopics.size > 0 ? ` • New topic: ${Array.from(pendingTopics).join(', ')}` : '';
         const label = normalized.length === 1
-          ? `✓ Valid v2 Card: ${normalized[0].roadmapNumber ? '#' + normalized[0].roadmapNumber + ' ' : ''}${normalized[0].title} (${normalized[0].language})`
-          : `✓ Valid Batch: ${normalized.length} cards ready to import`;
+          ? `✓ Valid v2 Card: ${normalized[0].roadmapNumber ? '#' + normalized[0].roadmapNumber + ' ' : ''}${normalized[0].title} (${normalized[0].language})${topicNote}`
+          : `✓ Valid Batch: ${normalized.length} cards ready to import${topicNote}`;
         return { ok: true, cards: normalized, msg: label };
       } catch (e) {
-        return { ok: false, msg: 'Invalid JSON syntax — check quotes or trailing commas.' };
+        return { ok: false, msg: 'Invalid JSON syntax — check quotes, escaped \\n, or trailing commas.' };
       }
     }
 
@@ -2535,6 +2804,26 @@
         openStudio(filtered[state.activeCardIndex] || null);
       });
 
+      // Move current card to another topic label
+      document.getElementById('moveCardTopicSelect').addEventListener('change', (e) => {
+        const filtered = getFilteredCards();
+        const card = filtered[state.activeCardIndex];
+        if (!card) return;
+        const targetId = e.target.value;
+        if (normalizeChapterId(card.chapterId) === targetId) return;
+        card.chapterId = targetId;
+        state.activeChapter = targetId;
+        const nextList = getFilteredCards();
+        state.activeCardIndex = Math.max(0, nextList.findIndex(c => c.id === card.id));
+        state.studyStage = 0;
+        state.codeApproachIndex = 0;
+        state.activeHighlightLines = new Set();
+        saveState();
+        renderBook('next');
+        const targetCh = getChapter(targetId);
+        showToast(`Moved "${card.title}" to ${targetCh.name}!`);
+      });
+
       // Page navigation
       document.getElementById('prevCardBtn').addEventListener('click', () => {
         if (state.activeCardIndex > 0) {
@@ -2631,6 +2920,7 @@
           return;
         }
         const saved = JSON.parse(JSON.stringify(state.studioDraft));
+        if (!saved.id) saved.id = 'card-' + Date.now();
         if (!saved.roadmapNumber) {
           saved.roadmapNumber = registerExtraProblemFromCard(saved);
         }
@@ -2741,7 +3031,7 @@
       });
 
       document.getElementById('quickPasteAddBtn').addEventListener('click', () => {
-        const res = parseQuickPasteInput(qpArea.value);
+        const res = parseQuickPasteInput(qpArea.value, true);
         if (!res.ok) { showToast(res.msg); return; }
         res.cards.forEach(c => {
           if (!c.roadmapNumber) {
@@ -2766,12 +3056,12 @@
       });
 
       document.getElementById('quickPasteToStudioBtn').addEventListener('click', () => {
-        const res = parseQuickPasteInput(qpArea.value);
+        const res = parseQuickPasteInput(qpArea.value, true);
         if (!res.ok) { showToast(res.msg); return; }
         const first = res.cards[0];
-        first.id = null; // treat as new unsaved draft in Studio
+        first.id = `card-${Date.now()}`; // unique ID for new unsaved draft
         qpModal.classList.add('hidden');
-        openStudio(first);
+        openStudio(first, true);
         showToast('Loaded JSON into Studio — review & click Save.');
       });
 
@@ -2780,6 +3070,7 @@
       document.getElementById('backupModalBtn').addEventListener('click', () => {
         document.getElementById('jsonBackupArea').value = JSON.stringify({
           schemaVersion: 3,
+          chapters: state.chapters,
           cards: state.cards,
           progress: state.progress,
           customProblems: state.customProblems
@@ -2810,8 +3101,10 @@
           if (Array.isArray(parsed) && parsed.length > 0) {
             state.cards = parsed;
           } else if (parsed && Array.isArray(parsed.cards)) {
+            if (Array.isArray(parsed.chapters) && parsed.chapters.length > 0) state.chapters = parsed.chapters;
             state.cards = parsed.cards;
             if (parsed.progress && typeof parsed.progress === 'object') state.progress = parsed.progress;
+            if (Array.isArray(parsed.customProblems)) state.customProblems = parsed.customProblems;
           } else {
             throw new Error('Invalid');
           }
@@ -3024,33 +3317,33 @@
     function getTopicVisualBlueprint(topic, pat) {
       const text = `${topic} ${pat}`.toLowerCase();
       if (text.includes('sliding') || text.includes('pointer') || text.includes('window')) {
-        return 'Sliding Window / Two Pointers blueprint: horizontal array strip (0..n-1), L (amber) & R (teal) arrows, small state box, and Expand R vs Shrink L condition arrows.';
+        return 'Arrays / Two Pointers / Sliding Window dry-run: step-by-step array frames showing 0..n-1 indices, L & R pointers, window state/sum/count, and Expand R vs Shrink L transitions.';
       }
       if (text.includes('binary search')) {
-        return 'Binary Search blueprint: monotonic F F F T T T bar with lo, mid, hi brackets, discard-half arrows (hi = mid vs lo = mid + 1), and lo == hi termination.';
+        return 'Binary Search dry-run: step frames on a sorted/monotonic bar showing lo, mid, hi positions, predicate check at mid, and half-discard arrows (hi = mid or lo = mid + 1).';
       }
       if (text.includes('linked list')) {
-        return 'Linked List blueprint: [val|next] node boxes with dummy -> head, prev/curr/nxt pointers, and numbered curved arrows (1, 2, 3, 4) showing exact rewiring order.';
+        return 'Linked List dry-run: step frames showing node boxes [val | next], prev / curr / nxt pointers, and numbered pointer-rewiring arrows at each step.';
       }
       if (text.includes('stack') || text.includes('deque') || text.includes('monotonic')) {
-        return 'Monotonic Stack blueprint: vertical stack container beside input stream, showing the pop condition (while top <= curr) and what each pop computes.';
+        return 'Stack / Monotonic Stack dry-run: step frames showing the stack strip + current element, pop vs push actions, and resolved output/span values.';
       }
       if (text.includes('tree') || text.includes('bst') || text.includes('trie') || text.includes('lca')) {
-        return 'Trees / BST / Trie blueprint: clean binary tree with post-order return arrows (curved upward arrows carrying height/sum/bool to parent) or top-down state + null base case.';
+        return 'Trees / BST / Tries dry-run: step or traversal frames showing nodes, visited/return values, and base/recursive transitions.';
       }
       if (text.includes('graph') || text.includes('bfs') || text.includes('dfs') || text.includes('dijkstra') || text.includes('topo') || text.includes('dsu') || text.includes('island')) {
-        return 'Graphs / Grid BFS-DFS blueprint: 2-panel layout — Left = small graph/grid with layered wavefront rings (d=0 amber, d=1, d=2 teal), Right = FIFO Queue / Stack strip + mark-visited timing.';
+        return 'Graphs / Grid BFS & DFS dry-run: multi-step 2D grid/graph cards with row/col indices (0, 1, 2...), start/active cell highlight, directional expansion arrows, live Queue/Stack badge per step, and final output banner.';
       }
       if (text.includes('dp') || text.includes('knapsack') || text.includes('subsequence') || text.includes('lis') || text.includes('matrix')) {
-        return 'Dynamic Programming blueprint: dp[i][j] or 1D table with shaded base-case cells, dependency arrows pointing into (i, j), and the recurrence formula below.';
+        return 'Dynamic Programming (1D / 2D) dry-run: step frames on the dp table showing base cases, dependency arrows into (i, j), and updated cell values.';
       }
       if (text.includes('backtrack') || text.includes('subset') || text.includes('permut')) {
-        return 'Backtracking blueprint: 3-level decision tree with Choose (solid down), Unchoose (dashed up), and a crossed-out pruned branch (X).';
+        return 'Backtracking / Recursion dry-run: step frames showing choice branch (Choose), recursive state, and backtrack undo (Unchoose / prune).';
       }
       if (text.includes('interval') || text.includes('heap') || text.includes('priority')) {
-        return 'Intervals / Heap blueprint: sorted timeline overlap bars (a.end >= b.start) OR min/max-heap triangle with size-k eviction line (poll()).';
+        return 'Intervals / Heaps dry-run: step frames showing sorted intervals/heap elements, overlap or heap-size condition, and merge/evict (poll()) action.';
       }
-      return 'Core Pattern blueprint: 1-2 clean focal panels showing the data structure state transition, key pointer/map updates, and zero prose boxes.';
+      return 'Step-by-step dry-run cards showing exact indices, values, state transitions, and directional arrows with concise labels.';
     }
 
     function copyGeminiSkillPrompt(prob) {
@@ -3060,10 +3353,10 @@
       const blueprint = getTopicVisualBlueprint(topic, pat);
       const lcPart = lcId ? `LC #${lcId}` : 'Custom';
       const prompt = [
-        `Use dsa-codex-card-builder to generate a DSA Codex v2 Java flashcard JSON + 3-second revision Nano Banana diagram for ${label}: "${title}" (${lcPart}, ${diff}, Topic: ${topic}${pat && pat !== 'Hidden' ? ', Pattern: ' + pat : ''}).`,
+        `Use dsa-codex-card-builder to generate a DSA Codex v2 Java flashcard JSON + locked step-by-step dry-run card diagram for ${label}: "${title}" (${lcPart}, ${diff}, Topic: ${topic}${pat && pat !== 'Hidden' ? ', Pattern: ' + pat : ''}).`,
         why ? `Problem focus: ${why}.` : '',
-        `Include Brute Force, any Better/Space-Optimized Java variant in "extraApproaches", and Optimal Java solution with exact 1-indexed workflow line links.`,
-        `Diagram rules: Use ${blueprint} Keep 1-2 clean panels, short 1-4 word labels/code tokens only (zero prose boxes), and a 1-line Invariant/Trap footer.`
+        `Include Brute Force, intermediate/space-optimized Java variants in "extraApproaches", and Optimal Java solution in "code" with exact 1-indexed "workflow" line links.`,
+        `Diagram rules (locked dry-run sheet style): clean hand-drawn / editorial ink outlines on a warm light card canvas, crisp header + input pill, numbered step cards with exact states and short labels/arrows, and a summary/result banner at the bottom (zero watermarks). Structure: ${blueprint}`
       ].filter(Boolean).join('\n');
       copyTextToClipboard(prompt);
       showToast(`Copied problem-specific Gemini prompt for #${num} ${title}!`);
@@ -3620,11 +3913,113 @@
       });
     }
 
+    let selectedNewTopicColor = TOPIC_COLORS[0];
+    let pendingDeleteTopicId = null;
+
+    function openAddTopicModal() {
+      const modal = document.getElementById('addTopicModal');
+      const input = document.getElementById('newTopicNameInput');
+      const picker = document.getElementById('newTopicColorPicker');
+      selectedNewTopicColor = TOPIC_COLORS[state.chapters.length % TOPIC_COLORS.length];
+      input.value = '';
+      picker.innerHTML = TOPIC_COLORS.map(col => `
+        <button type="button" data-topiccolor="${col}" class="w-6 h-6 rounded-full border-2 transition ${col === selectedNewTopicColor ? 'scale-110 ring-2 ring-offset-1 ring-amber-500 border-white' : 'border-transparent hover:scale-105'}" style="background-color: ${col};" aria-label="Color ${col}"></button>
+      `).join('');
+      picker.querySelectorAll('[data-topiccolor]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedNewTopicColor = btn.dataset.topiccolor;
+          picker.querySelectorAll('[data-topiccolor]').forEach(b => {
+            const on = b.dataset.topiccolor === selectedNewTopicColor;
+            b.className = `w-6 h-6 rounded-full border-2 transition ${on ? 'scale-110 ring-2 ring-offset-1 ring-amber-500 border-white' : 'border-transparent hover:scale-105'}`;
+          });
+        });
+      });
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function openDeleteTopicModal(topicId) {
+      if (state.chapters.length <= 1) {
+        showToast('You need to keep at least one topic label.');
+        return;
+      }
+      const ch = state.chapters.find(c => c.id === topicId);
+      if (!ch) return;
+      pendingDeleteTopicId = topicId;
+      const count = state.cards.filter(c => normalizeChapterId(c.chapterId) === topicId).length;
+      const others = state.chapters.filter(c => c.id !== topicId);
+      document.getElementById('deleteTopicSummary').textContent = count > 0
+        ? `Delete "${ch.name}"? ${count} card${count === 1 ? '' : 's'} will be moved to another topic.`
+        : `Delete empty topic label "${ch.name}"?`;
+      const moveWrap = document.getElementById('deleteTopicMoveWrap');
+      const sel = document.getElementById('deleteTopicTargetSelect');
+      if (count > 0) {
+        sel.innerHTML = others.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)}</option>`).join('');
+        moveWrap.classList.remove('hidden');
+      } else {
+        moveWrap.classList.add('hidden');
+      }
+      document.getElementById('deleteTopicModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function initTopicLabelEvents() {
+      const addModal = document.getElementById('addTopicModal');
+      const closeAdd = () => addModal.classList.add('hidden');
+      document.getElementById('closeAddTopicBtn').addEventListener('click', closeAdd);
+      document.getElementById('cancelAddTopicBtn').addEventListener('click', closeAdd);
+      addModal.addEventListener('click', (e) => { if (e.target === addModal) closeAdd(); });
+      document.getElementById('saveNewTopicBtn').addEventListener('click', () => {
+        const name = document.getElementById('newTopicNameInput').value.trim();
+        if (!name) {
+          showToast('Please enter a topic name.');
+          document.getElementById('newTopicNameInput').focus();
+          return;
+        }
+        const id = addChapterLabel(name, selectedNewTopicColor);
+        state.activeChapter = id;
+        state.activeCardIndex = 0;
+        closeAdd();
+        renderBook('next');
+        showToast(`Created topic "${name}"!`);
+      });
+      document.getElementById('newTopicNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('saveNewTopicBtn').click();
+      });
+
+      const delModal = document.getElementById('deleteTopicModal');
+      const closeDel = () => { delModal.classList.add('hidden'); pendingDeleteTopicId = null; };
+      document.getElementById('closeDeleteTopicBtn').addEventListener('click', closeDel);
+      document.getElementById('cancelDeleteTopicBtn').addEventListener('click', closeDel);
+      delModal.addEventListener('click', (e) => { if (e.target === delModal) closeDel(); });
+      document.getElementById('confirmDeleteTopicBtn').addEventListener('click', () => {
+        if (!pendingDeleteTopicId || state.chapters.length <= 1) { closeDel(); return; }
+        const targetId = document.getElementById('deleteTopicTargetSelect').value || state.chapters.find(c => c.id !== pendingDeleteTopicId).id;
+        const removed = state.chapters.find(c => c.id === pendingDeleteTopicId);
+        state.cards.forEach(c => {
+          if (normalizeChapterId(c.chapterId) === pendingDeleteTopicId) {
+            c.chapterId = targetId;
+          }
+        });
+        state.chapters = state.chapters.filter(c => c.id !== pendingDeleteTopicId);
+        if (state.activeChapter === pendingDeleteTopicId) {
+          state.activeChapter = targetId;
+          state.activeCardIndex = 0;
+        }
+        saveState();
+        closeDel();
+        renderBook('next');
+        showToast(`Deleted topic "${removed ? removed.name : ''}".`);
+      });
+    }
+
     // Boot
     loadState();
     applyTheme();
     initEvents();
     initPhaseCEvents();
+    initTopicLabelEvents();
     renderModeNav();
     renderBook();
   </script>
